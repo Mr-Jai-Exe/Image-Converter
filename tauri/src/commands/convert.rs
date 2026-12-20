@@ -41,7 +41,7 @@ pub fn convert_image_bytes(
 /// Encode as JPEG with quality control.
 fn encode_jpeg(img: &DynamicImage, buf: &mut Vec<u8>, quality: u8) -> Result<(), String> {
     let rgb = img.to_rgb8();
-    let mut encoder = JpegEncoder::new_with_quality(buf, quality);
+    let encoder = JpegEncoder::new_with_quality(buf, quality);
     encoder
         .write_image(&rgb, rgb.width(), rgb.height(), image::ColorType::Rgb8.into())
         .map_err(|e| format!("jpeg encode error: {}", e))?;

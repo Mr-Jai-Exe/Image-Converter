@@ -4,12 +4,17 @@
       "identifier": "com.imageconverter.app"
     },
     "allowlist": {
-      "dialog": {
-        "all": true
-      },
-      "fs": {
-        "all": true
+      "dialog": { "all": true },
+      "fs": { "all": true }
+    },
+    "windows": [
+      {
+        "title": "Image Converter",
+        "width": 980,
+        "height": 700,
+        "resizable": true,
+        "fullscreen": false
       }
-    }
+    ]
   }
 }
