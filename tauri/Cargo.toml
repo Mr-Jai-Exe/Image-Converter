@@ -4,8 +4,12 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+tauri = { version = "1", features = ["dialog-all", "fs-all"] }
 image = { version = "0.25", features = ["png", "jpeg", "webp", "gif", "bmp", "tiff"] }
 
 [[test]]
 name = "convert_test"
 path = "tests/convert_test.rs"
+
+[build-dependencies]
+tauri-build = { version = "1", features = [] }

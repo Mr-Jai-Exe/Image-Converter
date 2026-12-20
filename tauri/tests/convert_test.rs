@@ -40,3 +40,23 @@ fn unsupported_format_returns_error() {
     let result = convert_image_bytes(&png_buf, "xyz", 80);
     assert!(result.is_err(), "unsupported format should return error");
 }
+
+#[test]
+fn jpeg_quality_affects_output_size() {
+    let img = image::RgbaImage::from_pixel(100, 100, image::Rgba([255, 128, 0, 255]));
+    let dynamic = image::DynamicImage::ImageRgba8(img);
+    let mut png_buf = Vec::new();
+    dynamic
+        .write_to(&mut Cursor::new(&mut png_buf), ImageFormat::Png)
+        .expect("encode test png");
+
+    let low = convert_image_bytes(&png_buf, "jpg", 10).unwrap();
+    let high = convert_image_bytes(&png_buf, "jpg", 95).unwrap();
+
+    assert!(
+        high.len() > low.len(),
+        "higher quality should produce larger output: low={} bytes, high={} bytes",
+        low.len(),
+        high.len()
+    );
+}
