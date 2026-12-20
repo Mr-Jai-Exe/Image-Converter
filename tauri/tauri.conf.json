@@ -1,0 +1,16 @@
+{
+  "tauri": {
+    "bundle": {
+      "identifier": "com.imageconverter.app",
+      "icon": [
+        "icon/icon-1024.png",
+        "icon/icon-512.png",
+        "icon/icon-256.png",
+        "icon/icon-128.png",
+        "icon/icon-64.png",
+        "icon/icon-32.png",
+        "icon/icon-16.png"
+      ]
+    }
+  }
+}
