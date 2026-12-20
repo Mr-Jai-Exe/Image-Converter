@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Background rounded square -->
+  <rect width="1024" height="1024" rx="220" fill="#0071e3"/>
+  <!-- Image frame -->
+  <path d="M256 280h512v464H256z" fill="#ffffff" opacity="0.12"/>
+  <path d="M256 280h512v464H256z" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round"/>
+  <!-- Inner photo rectangle -->
+  <rect x="336" y="360" width="352" height="240" rx="16" fill="#ffffff" opacity="0.16"/>
+  <!-- Conversion arrow -->
+  <path d="M512 700l-64-64-64 64h128z" fill="#ffffff"/>
+  <circle cx="512" cy="700" r="20" fill="#ffffff" opacity="0.5"/>
+</svg>

@@ -1,0 +1,15 @@
+{
+  "tauri": {
+    "bundle": {
+      "identifier": "com.imageconverter.app"
+    },
+    "allowlist": {
+      "dialog": {
+        "all": true
+      },
+      "fs": {
+        "all": true
+      }
+    }
+  }
+}
