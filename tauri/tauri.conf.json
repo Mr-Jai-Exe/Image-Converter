@@ -1,7 +1,25 @@
 {
   "tauri": {
     "bundle": {
-      "identifier": "com.imageconverter.app"
+      "active": true,
+      "identifier": "com.imageconverter.app",
+      "icon": [
+        "icons/icon.ico"
+      ],
+      "resources": [],
+      "externalBin": [],
+      "copyright": "© 2026 Image Converter",
+      "category": "Utility",
+      "shortDescription": "Privacy-focused offline image converter",
+      "longDescription": "A privacy-focused image converter that runs completely offline on desktop and web. Zero uploads, zero tracking. All conversion happens on your device.",
+      "deb": {
+        "depends": []
+      },
+      "windows": {
+        "certificateThumbprint": null,
+        "digestAlgorithm": "sha256",
+        "timestampUrl": ""
+      }
     },
     "allowlist": {
       "dialog": { "all": true },
@@ -15,6 +33,9 @@
         "resizable": true,
         "fullscreen": false
       }
-    ]
+    ],
+    "security": {
+      "csp": null
+    }
   }
 }

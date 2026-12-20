@@ -11,6 +11,7 @@ npm-debug.log*
 
 # Electron
 electron/dist/
+electron/release/
 
 # Tauri
 src-tauri/gen/

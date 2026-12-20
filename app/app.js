@@ -16,6 +16,15 @@ export function normalizeFormat(format) {
   return f;
 }
 
+/** Format bytes into a human-readable string. */
+export function formatBytes(bytes) {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
 // Browser-only UI wiring. Skipped in non-DOM environments (e.g. tests).
 if (typeof document !== 'undefined') {
   // DOM elements
@@ -28,9 +37,13 @@ if (typeof document !== 'undefined') {
   const downloadBtn = document.getElementById('download-btn');
   const previewOriginal = document.getElementById('preview-original');
   const previewResult = document.getElementById('preview-result');
-  const fileMeta = document.getElementById('file-meta');
-  const resultMeta = document.getElementById('result-meta');
-  const messageEl = document.getElementById('message');
+  const sourceBadge = document.getElementById('source-badge');
+  const resultBadge = document.getElementById('result-badge');
+  const sourceInfo = document.getElementById('source-info');
+  const resultInfo = document.getElementById('result-info');
+  const messageEl = document.getElementById('app-message');
+  const statusDot = document.getElementById('status-dot');
+  const statusText = document.getElementById('status-text');
 
   // State
   let sourceFile = null;
@@ -38,16 +51,51 @@ if (typeof document !== 'undefined') {
   let adapter = null;
 
   // Messages
-  function showMessage(text, type) {
+  function showMessage(text, type = 'info') {
     messageEl.textContent = text;
     messageEl.className = `message message--${type}`;
     messageEl.style.display = text ? 'block' : 'none';
+  }
+
+  function setStatus(text, online = true) {
+    if (statusText) statusText.textContent = text;
+    if (statusDot) {
+      statusDot.className = 'status-dot';
+      if (online) statusDot.classList.add('status-dot--online');
+    }
   }
 
   function setConverting(isConverting) {
     convertBtn.disabled = isConverting || !sourceFile;
     downloadBtn.disabled = !resultBlob;
     dropZone.classList.toggle('converting', isConverting);
+
+    if (isConverting) {
+      convertBtn.classList.add('btn-converting');
+      convertBtn.querySelector('.btn-icon').innerHTML = '';
+    } else {
+      convertBtn.classList.remove('btn-converting');
+      convertBtn.querySelector('.btn-icon').innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 19H19"></path>
+          <path d="M12 5L19 12M12 5L5 12M19 12L12 19M5 12L12 19"></path>
+        </svg>
+      `;
+    }
+  }
+
+  function showEmptyPreview(container) {
+    container.innerHTML = `
+      <div class="preview-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M8.5 8.5l5 5"></path>
+        </svg>
+        <p>No image</p>
+      </div>
+    `;
+    container.setAttribute('aria-hidden', 'true');
   }
 
   function showPreview(fileOrBlob, container) {
@@ -64,9 +112,26 @@ if (typeof document !== 'undefined') {
     const img = container.querySelector('img');
     if (img) {
       URL.revokeObjectURL(img.src);
-      container.innerHTML = '';
-      container.setAttribute('aria-hidden', 'true');
     }
+    showEmptyPreview(container);
+  }
+
+  function updateFileInfo(container, file, label) {
+    if (!container) return;
+    const size = formatBytes(file.size);
+    container.innerHTML = `
+      <div class="file-info-row">
+        <span class="file-info-label">${label}</span>
+        <span class="file-info-value">${size}</span>
+      </div>
+    `;
+    container.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideFileInfo(container) {
+    if (!container) return;
+    container.innerHTML = '';
+    container.setAttribute('aria-hidden', 'true');
   }
 
   // File handling
@@ -77,14 +142,17 @@ if (typeof document !== 'undefined') {
     }
 
     sourceFile = file;
-    fileMeta.textContent = `${file.name} • ${(file.size / 1024).toFixed(1)} KB`;
+    sourceBadge.textContent = file.type.split('/')[1].toUpperCase();
+    updateFileInfo(sourceInfo, file, 'Original size');
     revokePreview(previewResult);
     resultBlob = null;
+    resultBadge.textContent = '—';
+    hideFileInfo(resultInfo);
     downloadBtn.disabled = true;
     showPreview(file, previewOriginal);
-    previewOriginal.setAttribute('aria-hidden', 'false');
     showMessage('', 'error');
     setConverting(false);
+    setStatus('Image loaded', true);
   }
 
   dropZone.addEventListener('click', () => fileInput.click());
@@ -124,19 +192,28 @@ if (typeof document !== 'undefined') {
 
     setConverting(true);
     showMessage('', 'error');
+    setStatus('Converting…', true);
 
     try {
+      const start = performance.now();
       resultBlob = await adapter.convert(sourceFile, format, quality);
+      const elapsed = ((performance.now() - start) / 1000).toFixed(2);
+
       showPreview(resultBlob, previewResult);
-      resultMeta.textContent = `Converted to ${format.toUpperCase()}`;
+      resultBadge.textContent = format.toUpperCase();
+      updateFileInfo(resultInfo, resultBlob, 'Converted size');
       previewResult.setAttribute('aria-hidden', 'false');
       downloadBtn.disabled = false;
-      showMessage('Conversion complete.', 'success');
+      showMessage(`Conversion complete in ${elapsed}s.`, 'success');
+      setStatus('Ready', true);
     } catch (err) {
       showMessage(err.message || 'Conversion failed.', 'error');
       revokePreview(previewResult);
       resultBlob = null;
+      resultBadge.textContent = '—';
+      hideFileInfo(resultInfo);
       downloadBtn.disabled = true;
+      setStatus('Error', false);
     } finally {
       setConverting(false);
     }
@@ -148,11 +225,13 @@ if (typeof document !== 'undefined') {
     const url = URL.createObjectURL(resultBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `converted.${formatSelect.value}`;
+    const ext = normalizeFormat(formatSelect.value);
+    a.download = `converted.${ext}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    showMessage('Downloaded.', 'success');
   });
 
   // Initialize adapter
@@ -161,9 +240,15 @@ if (typeof document !== 'undefined') {
       const mod = await resolveAdapter();
       adapter = mod;
       convertBtn.disabled = false;
+      setStatus('Ready', true);
     } catch (err) {
       showMessage(`Failed to load converter: ${err.message}`, 'error');
       convertBtn.disabled = true;
+      setStatus('Error', false);
     }
   })();
+
+  // Initialize empty previews
+  showEmptyPreview(previewOriginal);
+  showEmptyPreview(previewResult);
 }
